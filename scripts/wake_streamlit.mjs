@@ -28,7 +28,7 @@ try {
     {
       frame,
       wakeButton: frame.getByRole("button", { name: /yes,\s*get this app back up!?/i }),
-      appRoot: frame.locator('[data-testid="stAppViewContainer"], section[data-testid="stMain"]'),
+      appReady: frame.getByText("EDUCATION OPERATIONS", { exact: true }),
     },
   ]);
 
@@ -52,21 +52,19 @@ try {
   if (sleeping) {
     console.log("App is sleeping; clicking its wake button.");
     await sleeping.locator.click();
-    const app = await waitForVisible("appRoot", 240_000);
+    const app = await waitForVisible("appReady", 240_000);
     if (!app) {
-      throw new Error("The wake button was clicked, but the Streamlit app did not render within 240 seconds.");
+      throw new Error("The wake button was clicked, but the app's EDUCATION OPERATIONS page did not render within 240 seconds.");
     }
-    console.log("App woke and rendered the Streamlit interface.");
+    console.log("App woke and rendered its application page.");
   } else {
-    const app = await waitForVisible("appRoot", 60_000);
+    const app = await waitForVisible("appReady", 60_000);
     if (!app) {
       const frames = await Promise.all(page.frames().map(async (frame) => ({
         url: frame.url(),
         title: frame.name(),
         wakeButtonCount: await frame.getByRole("button", { name: /yes,\s*get this app back up!?/i }).count(),
-        appViewContainerCount: await frame.locator('[data-testid="stAppViewContainer"]').count(),
-        stMainCount: await frame.locator('section[data-testid="stMain"]').count(),
-        mainCount: await frame.locator("main").count(),
+        appReadyMarkerCount: await frame.getByText("EDUCATION OPERATIONS", { exact: true }).count(),
       })));
       const diagnostic = {
         title: await page.title().catch(() => "<unavailable>"),
@@ -74,10 +72,10 @@ try {
         httpStatus: response?.status() ?? "<no response>",
         frames,
       };
-      console.error("Page did not show a Streamlit app container:", JSON.stringify(diagnostic));
-      throw new Error("Timed out waiting for the Streamlit app container in the page or its frames.");
+      console.error("Page did not show the expected application marker:", JSON.stringify(diagnostic));
+      throw new Error("Timed out waiting for the app's EDUCATION OPERATIONS page in the page or its frames.");
     }
-    console.log("App is already awake; visited it successfully.");
+    console.log("App is already awake; its application page rendered successfully.");
   }
 } finally {
   await browser.close();
